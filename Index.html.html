@@ -1,0 +1,756 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CoEvolve Misty Shores — CI Map · 30 Projects · 7km Radius</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,600;0,700;1,400&family=DM+Mono:wght@300;400;500&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css"/>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<style>
+:root {
+  --gold:#C9A84C; --gold2:#E8C97A; --gold-dim:rgba(201,168,76,0.18);
+  --dark:#08120A; --dark2:#050D07;
+  --green:#1A5C3A; --green2:#16A34A;
+  --red:#C0392B; --amber:#D97706; --blue:#1E2761; --forest:#1D6B22;
+  --muted:#7A9A80; --cream:#F8F4EC;
+  --panel:rgba(5,13,7,0.97); --bdr:rgba(201,168,76,0.2);
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{font-family:'DM Sans',sans-serif;background:var(--dark2);color:var(--cream);overflow:hidden;height:100vh;display:flex;flex-direction:column;}
+
+/* ─── TOPBAR ─────────────────────────────────────────────── */
+#top{height:48px;background:rgba(5,13,7,0.95);backdrop-filter:blur(8px);border-bottom:1px solid var(--bdr);display:flex;align-items:center;padding:0 14px;gap:10px;flex-shrink:0;z-index:1000;}
+.brand{font-family:'Cormorant Garamond',serif;font-size:15px;font-weight:700;color:var(--gold2);white-space:nowrap;letter-spacing:.02em;}
+.brand em{color:var(--muted);font-style:italic;font-weight:400;font-size:13px;}
+.vd{width:1px;height:24px;background:var(--bdr);flex-shrink:0;}
+#filters{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;}
+#filters::-webkit-scrollbar{display:none;}
+.fb{padding:3px 9px;border-radius:2px;border:1px solid var(--bdr);background:transparent;color:var(--muted);font-family:'DM Mono',monospace;font-size:9.5px;cursor:pointer;white-space:nowrap;transition:all .18s;letter-spacing:.04em;text-transform:uppercase;}
+.fb:hover,.fb.on{background:var(--gold);border-color:var(--gold);color:var(--dark2);}
+.fb.fh.on{background:var(--green);border-color:var(--green);color:#fff;}
+.fb.fr.on{background:var(--red);border-color:var(--red);color:#fff;}
+.fb.fa.on{background:var(--amber);border-color:var(--amber);color:#fff;}
+.fb.fl.on{background:var(--forest);border-color:var(--forest);color:#fff;}
+.fb.fc.on{background:var(--blue);border-color:var(--blue);color:#fff;}
+.fb.ff.on{background:#5A3E7A;border-color:#5A3E7A;color:#fff;}
+#mtog{margin-left:auto;display:flex;background:rgba(255,255,255,.04);border:1px solid var(--bdr);border-radius:3px;overflow:hidden;flex-shrink:0;}
+.mb{padding:4px 10px;font-family:'DM Mono',monospace;font-size:9px;cursor:pointer;border:none;background:transparent;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;transition:all .18s;}
+.mb.on{background:var(--gold);color:var(--dark2);}
+#tbtn{padding:4px 12px;border:1px solid var(--gold);background:transparent;color:var(--gold);font-family:'DM Mono',monospace;font-size:9px;cursor:pointer;border-radius:2px;letter-spacing:.06em;text-transform:uppercase;transition:all .18s;white-space:nowrap;flex-shrink:0;}
+#tbtn:hover,#tbtn.on{background:var(--gold);color:var(--dark2);}
+#maptog{display:flex;background:rgba(255,255,255,.04);border:1px solid var(--bdr);border-radius:3px;overflow:hidden;flex-shrink:0;}
+.maptb{padding:4px 10px;font-family:'DM Mono',monospace;font-size:9px;cursor:pointer;border:none;background:transparent;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;transition:all .18s;white-space:nowrap;}
+.maptb.on{background:rgba(100,180,255,0.25);color:#7ED4FF;border-bottom:1px solid #7ED4FF;}
+.badge-count{padding:2px 7px;border-radius:2px;background:rgba(201,168,76,.12);border:1px solid var(--bdr);font-family:'DM Mono',monospace;font-size:9px;color:var(--gold);white-space:nowrap;}
+
+/* ─── LAYOUT ─────────────────────────────────────────────── */
+#main{display:flex;flex:1;overflow:hidden;position:relative;}
+#map{flex:1;height:100%;}
+
+/* ─── LEAFLET OVERRIDES ──────────────────────────────────── */
+.leaflet-control-zoom{border:1px solid var(--bdr)!important;}
+.leaflet-control-zoom a{background:rgba(5,13,7,.92)!important;color:var(--gold2)!important;border-bottom-color:var(--bdr)!important;}
+.leaflet-control-zoom a:hover{background:var(--green)!important;color:#fff!important;}
+.leaflet-control-attribution{background:rgba(5,13,7,.7)!important;color:var(--muted)!important;font-size:8px!important;}
+.leaflet-control-attribution a{color:var(--muted)!important;}
+.leaflet-popup-content-wrapper{background:var(--panel)!important;border:1px solid var(--bdr)!important;border-radius:3px!important;box-shadow:0 6px 24px rgba(0,0,0,.8)!important;padding:0!important;}
+.leaflet-popup-tip{background:rgba(5,13,7,.97)!important;}
+.leaflet-popup-content{margin:0!important;font-family:'DM Sans',sans-serif!important;color:#fff!important;min-width:195px;}
+.pu{padding:13px 15px;}
+.pu-badge{font-family:'DM Mono',monospace;font-size:8.5px;text-transform:uppercase;letter-spacing:.06em;margin-bottom:5px;font-weight:500;}
+.pu-name{font-family:'Cormorant Garamond',serif;font-size:15px;font-weight:700;line-height:1.2;margin-bottom:3px;}
+.pu-row{font-family:'DM Mono',monospace;font-size:9.5px;color:var(--gold);margin-bottom:2px;}
+.pu-sub{font-size:10px;color:var(--muted);margin-bottom:3px;}
+.pu-dist{font-family:'DM Mono',monospace;font-size:9px;color:var(--gold2);margin-top:5px;}
+.pu-btn{display:block;width:100%;margin-top:8px;padding:6px 0;background:var(--gold);color:var(--dark2);text-align:center;font-family:'DM Mono',monospace;font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;cursor:pointer;border:none;}
+.pu-btn:hover{background:var(--gold2);}
+
+/* ─── SIDE PANEL ─────────────────────────────────────────── */
+#panel{width:365px;height:100%;background:var(--panel);border-left:1px solid var(--bdr);overflow-y:auto;scrollbar-width:thin;scrollbar-color:var(--bdr) transparent;flex-shrink:0;transform:translateX(100%);transition:transform .3s cubic-bezier(.4,0,.2,1);position:relative;z-index:100;}
+#panel::-webkit-scrollbar{width:3px;}
+#panel::-webkit-scrollbar-thumb{background:var(--bdr);}
+#panel.open{transform:translateX(0);}
+#pcls{position:absolute;top:12px;right:12px;width:25px;height:25px;background:rgba(255,255,255,.04);border:1px solid var(--bdr);color:var(--muted);cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:12px;border-radius:2px;transition:all .15s;z-index:10;}
+#pcls:hover{background:var(--red);border-color:var(--red);color:#fff;}
+.ph{padding:16px 16px 12px;border-bottom:1px solid var(--bdr);position:relative;}
+.ph-badge{display:inline-flex;padding:3px 8px;border-radius:2px;font-family:'DM Mono',monospace;font-size:8.5px;font-weight:500;text-transform:uppercase;letter-spacing:.06em;margin-bottom:8px;}
+.ph-title{font-family:'Cormorant Garamond',serif;font-size:21px;font-weight:700;color:#fff;line-height:1.2;margin-bottom:3px;}
+.ph-sub{font-size:10.5px;color:var(--muted);margin-bottom:5px;}
+.ph-meta{font-family:'DM Mono',monospace;font-size:9.5px;color:var(--gold);}
+
+.srow{display:grid;grid-template-columns:1fr 1fr 1fr;gap:1px;background:var(--bdr);border-bottom:1px solid var(--bdr);}
+.sb{padding:10px 12px;background:rgba(255,255,255,.02);}
+.sl{font-family:'DM Mono',monospace;font-size:8px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin-bottom:3px;}
+.sv{font-family:'DM Mono',monospace;font-size:13px;font-weight:500;color:var(--gold2);}
+
+.abar{padding:11px 16px;border-bottom:1px solid var(--bdr);}
+.abar-h{display:flex;justify-content:space-between;margin-bottom:4px;font-family:'DM Mono',monospace;font-size:8.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;}
+.abar-h span:last-child{color:var(--gold2);font-weight:500;}
+.abar-t{height:3px;background:rgba(255,255,255,.07);border-radius:2px;overflow:hidden;}
+.abar-f{height:100%;border-radius:2px;}
+.abar-n{margin-top:4px;font-size:9.5px;color:var(--muted);font-style:italic;line-height:1.4;}
+
+.ps{padding:11px 16px;border-bottom:1px solid var(--bdr);}
+.ps-t{font-family:'DM Mono',monospace;font-size:8px;color:var(--gold);text-transform:uppercase;letter-spacing:.1em;margin-bottom:7px;}
+.vg{display:grid;grid-template-columns:1fr 1fr 1fr;gap:5px;}
+.vc{padding:6px 8px;background:rgba(255,255,255,.025);border:1px solid var(--bdr);border-radius:2px;}
+.vc-l{font-family:'DM Mono',monospace;font-size:7px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;margin-bottom:2px;}
+.vc-v{font-size:10px;font-weight:600;}
+.vg{color:#16A34A;} .vr{color:#C0392B;} .va{color:#D97706;}
+.ci-r{display:flex;align-items:flex-start;gap:6px;padding:5px 0;border-bottom:1px solid rgba(255,255,255,.03);}
+.ci-r:last-child{border:none;}
+.ci-d{width:6px;height:6px;border-radius:1px;flex-shrink:0;margin-top:4px;}
+.ci-l{font-size:9.5px;font-weight:600;color:var(--muted);width:72px;flex-shrink:0;font-family:'DM Mono',monospace;}
+.ci-v{font-size:10.5px;color:rgba(255,255,255,.8);line-height:1.4;flex:1;}
+.vrd{margin:11px 16px;padding:10px 12px;border-left:2px solid var(--gold);background:rgba(201,168,76,.05);}
+.vrd-l{font-family:'DM Mono',monospace;font-size:8px;color:var(--gold);text-transform:uppercase;letter-spacing:.08em;margin-bottom:4px;}
+.vrd-t{font-size:11px;color:rgba(255,255,255,.75);line-height:1.55;}
+.zone-tag{margin:0 16px 11px;padding:8px 10px;background:rgba(255,255,255,.025);border:1px solid var(--bdr);border-radius:2px;font-family:'DM Mono',monospace;font-size:9px;color:var(--muted);line-height:1.5;}
+.zone-tag strong{color:var(--gold2);}
+
+/* ─── TOUR BAR ───────────────────────────────────────────── */
+#tbar{display:none;position:absolute;top:10px;left:50%;transform:translateX(-50%);background:var(--panel);border:1px solid var(--bdr);padding:7px 14px;z-index:2000;font-family:'DM Mono',monospace;font-size:9.5px;color:var(--gold2);letter-spacing:.04em;align-items:center;gap:10px;border-radius:2px;backdrop-filter:blur(8px);}
+#tbar.vis{display:flex;}
+.t-btn{background:transparent;border:1px solid var(--bdr);color:var(--gold);font-family:'DM Mono',monospace;font-size:9px;padding:3px 9px;cursor:pointer;transition:all .15s;}
+.t-btn:hover{background:var(--gold);color:var(--dark2);}
+.t-stop{border-color:var(--red);color:var(--red);}
+.t-stop:hover{background:var(--red);color:#fff;}
+
+/* ─── STRIP ──────────────────────────────────────────────── */
+#strip{height:40px;background:rgba(5,13,7,.95);border-top:1px solid var(--bdr);display:flex;align-items:center;padding:0 12px;gap:0;overflow-x:auto;scrollbar-width:none;flex-shrink:0;}
+#strip::-webkit-scrollbar{display:none;}
+.sp{display:flex;flex-direction:column;align-items:center;padding:0 8px;border-right:1px solid var(--bdr);cursor:pointer;transition:background .15s;height:100%;justify-content:center;min-width:62px;}
+.sp:hover{background:rgba(255,255,255,.025);}
+.sp.hero{background:rgba(26,92,58,.18);border-bottom:2px solid var(--gold);}
+.sp-n{font-family:'DM Mono',monospace;font-size:7.5px;color:var(--muted);text-align:center;white-space:nowrap;margin-bottom:2px;}
+.sp.hero .sp-n{color:var(--gold2);}
+.sp-b{height:3px;width:38px;background:rgba(255,255,255,.07);border-radius:2px;overflow:hidden;}
+.sp-f{height:100%;border-radius:2px;}
+.sp-s{font-family:'DM Mono',monospace;font-size:8px;margin-top:1px;color:var(--gold);font-weight:500;}
+.sp.hero .sp-s{color:var(--gold2);font-weight:700;}
+
+/* ─── CUSTOM MARKERS ─────────────────────────────────────── */
+.mk{display:flex;align-items:center;justify-content:center;font-family:'DM Mono',monospace;font-weight:700;cursor:pointer;border-radius:3px;box-shadow:0 2px 12px rgba(0,0,0,.9),0 0 0 1.5px rgba(0,0,0,.5);position:relative;line-height:1;}
+.mk-cms::before{content:'';position:absolute;inset:-4px;border-radius:4px;border:2px solid var(--gold);animation:pulse 2s infinite;}
+@keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.3;transform:scale(1.18)}}
+
+/* Labels */
+.ll{background:transparent!important;border:none!important;box-shadow:none!important;pointer-events:none;}
+.ll-lake{font-family:'DM Mono',monospace;font-size:10px;color:#00CFFF;letter-spacing:.1em;text-transform:uppercase;white-space:nowrap;text-shadow:0 1px 4px rgba(0,0,0,1),0 0 8px rgba(0,0,0,.9);font-weight:600;}
+.ll-zone{font-family:'DM Mono',monospace;font-size:8.5px;color:#FFD700;letter-spacing:.08em;text-transform:uppercase;white-space:nowrap;text-shadow:0 1px 4px rgba(0,0,0,1),0 0 6px rgba(0,0,0,.9);font-weight:600;}
+</style>
+</head>
+<body>
+
+<div id="top">
+  <div class="brand">CoEvolve Misty Shores <em>· CI Map</em></div>
+  <div class="vd"></div>
+  <div id="filters">
+    <button class="fb on" onclick="doFilter('all',this)">All</button>
+    <button class="fb fh" onclick="doFilter('hero',this)">⭐ Hero</button>
+    <button class="fb fr" onclick="doFilter('high',this)">🔴 High</button>
+    <button class="fb fa" onclick="doFilter('medium',this)">🟡 Medium</button>
+    <button class="fb fl" onclick="doFilter('low',this)">🟢 Low</button>
+    <button class="fb ff" onclick="doFilter('feeder',this)">⚪ Feeder</button>
+    <button class="fb fc" onclick="doFilter('benchmark',this)">🔵 Benchmark</button>
+  </div>
+  <span class="badge-count">30 Projects · 7 km</span>
+  <div id="mtog">
+    <button class="mb on" onclick="setMode('client',this)">Client</button>
+    <button class="mb" onclick="setMode('internal',this)">BD Mode</button>
+  </div>
+  <div id="maptog">
+    <button class="maptb on" id="btn-sat" onclick="switchMap('sat',this)">🛰 Satellite</button>
+    <button class="maptb" id="btn-street" onclick="switchMap('street',this)">🗺 Street</button>
+  </div>
+  <button id="tbtn" onclick="startTour()">▶ Tour</button>
+</div>
+
+<div id="main">
+  <div id="map"></div>
+  <div id="panel">
+    <button id="pcls" onclick="closePanel()">✕</button>
+    <div id="pc"></div>
+  </div>
+</div>
+
+<div id="tbar">
+  <button class="t-btn" onclick="tStep(-1)">← Prev</button>
+  <span id="tlbl">1 / 30</span>
+  <button class="t-btn" onclick="tStep(1)">Next →</button>
+  <button class="t-btn t-stop" onclick="stopTour()">✕ End</button>
+</div>
+
+<div id="strip"></div>
+
+<script>
+// ══════════════════════════════════════════════════════════════════════
+// ALL 30 PROJECTS — complete dataset
+// ══════════════════════════════════════════════════════════════════════
+var P = [
+  // ── ZONE 1: ECC ROAD / NALLURHALLI ────────────────────────────────
+  { id:'cms', name:'CoEvolve Misty Shores', sh:'CMS', lat:12.9775083, lng:77.7378008,
+    threat:'hero', zone:'Zone 1 — ECC Road / Nallurhalli', zone_threat:'HIGHEST',
+    cfg:'3BHK+SR · 2,349–2,690 sqft', psf:'₹12,000 → ₹16,700', psf_s:'₹12,000',
+    dist:'0 km', price_range:'₹2.82–4.49 Cr', possession:'Dec 2029 (Jun 2028 target)', stage:'Under Construction',
+    am:92, am_n:'#3 of 12 — only Total Env & Park Grove score higher, both at ₹18K+ PSF',
+    ve:'✓ North', vk:'✓ NW', vm:'✓ SW', ve_c:'g', vk_c:'g', vm_c:'g',
+    ci:[['Mandate','Fincity exclusive · 63 units · ₹233 Cr total'],['Entry PSF','₹12,000 Batch 1 → ₹16,700 Batch 21'],['Carpet','1,387 sqft all A-types — consistent'],['IGBC','100/100 Platinum — India\'s first at scale'],['Lakefront','Nallurhalli Lake — non-replicable moat'],['Sky Club','Floor 22 · 5,000 sqft · Heated ∞ pool'],['Staff Rm','ALL 153 units include S.Toilet + Staff Rm'],['Possession','Dec 2029 RERA / Jun 2028 developer target']],
+    verdict:'OUR HERO. Vastu trifecta across all 26 unit types. 25% cheaper than same-road Vaswani. #3 amenity of 12 projects at the lowest price point. Only project with IGBC 100/100 + Nallurhalli lakefront + Sky Clubhouse in this 7km belt.',
+    col:'#C9A84C', tc:'#08120A' },
+
+  { id:'vaswani', name:'Vaswani Starlight', sh:'VS', lat:12.9776906, lng:77.7378144,
+    threat:'high', zone:'Zone 1 — ECC Road / Nallurhalli', zone_threat:'HIGHEST',
+    cfg:'3BHK+HO · 1,800–2,200 sqft', psf:'~₹14,993', psf_s:'₹14,993',
+    dist:'0.05 km', price_range:'₹2.70–3.25 Cr', possession:'RTM ~2026', stage:'Ready to Move',
+    am:68, am_n:'Lowest of all premium ECC Road projects — limited amenity investment',
+    ve:'✗ Corridor', vk:'✗ S-edge', vm:'✗ NW', ve_c:'r', vk_c:'r', vm_c:'r',
+    ci:[['Distance','~50m from CMS · same ECC Road'],['PSF','₹14,993 — 25% MORE than CMS entry'],['Carpet','1,303–1,317 vs CMS 1,387 (-84 sqft)'],['Size','2,000–2,140 vs CMS 2,499 (-500 sqft)'],['Staff Rm','✗ None — CMS includes this standard'],['IGBC','✗ None — CMS 100/100 Platinum'],['Vastu','Shared lobby = no private N-foyer ✗'],['Amenity','68/100 vs CMS 92/100 (-24 pts)']],
+    verdict:'HIGHEST THREAT: same road, 50m away, same buyer. BUT: charges 25% more for 500 sqft less, no IGBC, no staff room, no lake, shared corridor entry (Vastu fail). Amenity 68 vs CMS 92. CMS wins every axis.',
+    col:'#C0392B', tc:'#fff' },
+
+  { id:'tiara', name:'Sai Raghavendra Tiara', sh:'SRT', lat:12.9773067, lng:77.7390306,
+    threat:'feeder', zone:'Zone 1 — ECC Road / Nallurhalli', zone_threat:'HIGHEST',
+    cfg:'3BHK · 1,515–1,860 sqft', psf:'₹8,000–9,500', psf_s:'₹8–9.5K',
+    dist:'0.3 km', price_range:'₹1.44–1.77 Cr', possession:'Jan 2026', stage:'UC→RTM',
+    am:62, am_n:'Mid-budget · ECC Road · Near-RTM · some legal concerns flagged',
+    ve:'Varies', vk:'Varies', vm:'Varies', ve_c:'a', vk_c:'a', vm_c:'a',
+    ci:[['Distance','0.3km from CMS · ECC Road'],['PSF','₹8–9.5K — half of CMS'],['Budget','₹1.44–1.77Cr vs CMS ₹2.82Cr+'],['Segment','Mid-budget — not CMS buyer'],['RTM','Near-RTM — absorbs budget buyers'],['Legal','Some document/legal queries noted'],['Lake View','Claims lake view — same lake as CMS'],['Role','Feeder for future CMS pipeline']],
+    verdict:'FEEDER: Different buyer (₹80L–1.8Cr). BUT: same ECC Road, same lake view — creates awareness. Budget-rejected Tiara buyers are warm CMS pipeline if they can stretch to ₹2.8Cr. Tag for 18-month follow-up.',
+    col:'#6B4A8A', tc:'#fff' },
+
+  { id:'pine', name:'Prestige Pine Forest', sh:'PPF', lat:12.9755347, lng:77.742528,
+    threat:'high', zone:'Zone 1 — ECC Road / Nallurhalli', zone_threat:'HIGHEST',
+    cfg:'3–4BHK · 1,800–2,800 sqft', psf:'₹16,000+', psf_s:'₹16,000+',
+    dist:'0.5 km', price_range:'₹2.88Cr+', possession:'Nov 2025 RTM', stage:'Near RTM',
+    am:88, am_n:'Nature-centric · forest setting · 253 units / 9.5 acres · low density',
+    ve:'Mixed', vk:'Mixed', vm:'Mixed', ve_c:'a', vk_c:'a', vm_c:'a',
+    ci:[['Location','ECC Road — same corridor as CMS'],['PSF','₹16,000+ — ₹4K above CMS entry'],['Units','253 units · 9.5 acres — low density'],['Views','3-side open · 4 balconies — strong'],['Brand','Prestige — dominant trust brand'],['Vastu','Mixed orientations — not a USP'],['IGBC','✗ None — CMS 100/100 Platinum'],['Status','Near-RTM — 2 units left (NRI redirect)']],
+    verdict:'HIGH THREAT: Same ECC Road. Near-RTM urgency. BUT ₹16,000+ PSF and almost sold out. NRIs priced out of Pine Forest at ₹16K PSF are the #1 redirect target for CMS at ₹12,000.',
+    col:'#C0392B', tc:'#fff' },
+
+  { id:'glenbrook', name:'Prestige Glenbrook', sh:'PG', lat:12.9693511, lng:77.7402638,
+    threat:'medium', zone:'Zone 1 — ECC Road / Nallurhalli', zone_threat:'HIGHEST',
+    cfg:'2–4BHK · 1,486–2,057 sqft', psf:'~₹13,500', psf_s:'₹13,500',
+    dist:'0.9 km', price_range:'₹2.00–2.78 Cr', possession:'Dec 2028', stage:'Under Construction',
+    am:86, am_n:'Mid-premium · Nallurhalli catchment · 285 units · 2 towers',
+    ve:'Mixed', vk:'Mixed', vm:'Mixed', ve_c:'a', vk_c:'a', vm_c:'a',
+    ci:[['PSF','₹13,500 — ₹1,500 above CMS entry'],['3BHK','Up to 2,057 vs CMS 2,499 (-442)'],['Supply','285 units — 2× CMS supply level'],['Kitchen','8×10 vs CMS 15\'11\"×8\'2\" narrower'],['Maid Rm','✓ Included — matches CMS staff rm'],['Vastu','Only 1 of 3 orientations ideal'],['IGBC','✗ None — CMS 100/100'],['Brand','Prestige Group — strong buyer trust']],
+    verdict:'MEDIUM THREAT: ₹1,500 more PSF for smaller 3BHK and mixed Vastu. 285 units = double the supply, which creates downward pressure on Glenbrook resale. CMS ₹12K entry is superior value.',
+    col:'#D97706', tc:'#fff' },
+
+  { id:'folium', name:'Sumadhura Folium Ph.2', sh:'SFP2', lat:12.9663993, lng:77.7431940,
+    threat:'medium', zone:'Zone 1 — ECC Road / Nallurhalli', zone_threat:'HIGHEST',
+    cfg:'3BHK · 1,600–2,200 sqft', psf:'₹12–13K', psf_s:'₹12–13K',
+    dist:'1.2 km', price_range:'₹1.92–2.86 Cr', possession:'2027–28', stage:'Under Construction',
+    am:80, am_n:'Lake-adjacent · 50+ amenities · 80% open space · Sumadhura brand',
+    ve:'Mixed', vk:'Mixed', vm:'Mixed', ve_c:'a', vk_c:'a', vm_c:'a',
+    ci:[['PSF','₹12–13K — close to CMS entry'],['Lake','Claims "lake-adjacent" — Sumadhura Folium'],['Size','1,600–2,200 vs CMS 2,349+ sqft'],['Amenity','50+ amenities · 80% open space'],['Brand','Sumadhura — established Whitefield builder'],['IGBC','✗ None — CMS 100/100'],['CMS Moat','CMS FRONTS Nallurhalli Lake directly'],['Delivery','Ph.2 delivery 2027–28 — later than CMS']],
+    verdict:'MEDIUM THREAT: Similar PSF but smaller units, no direct lakefront (Sumadhura is lake-adjacent not lakefront), no IGBC. CMS\'s direct Nallurhalli frontage is the decisive differentiator vs all Sumadhura claims.',
+    col:'#D97706', tc:'#fff' },
+
+  // ── ZONE 2: HOPE FARM / KADUGODI ─────────────────────────────────
+  { id:'mahindra', name:'Mahindra Blossom', sh:'MB', lat:12.9860907, lng:77.7531964,
+    threat:'high', zone:'Zone 2 — Hope Farm / Kadugodi', zone_threat:'HIGH',
+    cfg:'1–4BHK · 1,600–2,450 sqft', psf:'₹14,690', psf_s:'₹14,690',
+    dist:'1.5 km', price_range:'₹2.35–3.25 Cr', possession:'Oct 2030', stage:'New Launch',
+    am:85, am_n:'Metro-gate · IGBC Gold · 97,000 sqft amenity deck · Mahindra brand',
+    ve:'Mixed', vk:'Mixed', vm:'Mixed', ve_c:'a', vk_c:'a', vm_c:'a',
+    ci:[['Metro','50m from Hopefarm-Channasandra Metro ✓'],['IGBC','IGBC Gold — CMS has Platinum 100/100'],['PSF','₹14,690 — 22% above CMS entry'],['Amenity','97,000 sqft amenity deck — impressive'],['Brand','Mahindra Lifespaces — strong NRI brand'],['Delivery','Oct 2030 — later than CMS target'],['Vastu','Mixed orientations — not a CMS USP rival'],['CMS vs','Metro 1km vs metro-gate — but lake + IGBC']],
+    verdict:'HIGH THREAT: Metro-gate advantage is real (50m vs CMS 1km). IGBC Gold vs CMS Platinum 100/100 — the only IGBC debate in the 7km belt. Key battleground: IGBC Gold vs 100/100 for NRI buyers.',
+    col:'#C0392B', tc:'#fff' },
+
+  { id:'parkview', name:'Prestige Park View', sh:'PPV', lat:12.9852272, lng:77.7519579,
+    threat:'medium', zone:'Zone 2 — Hope Farm / Kadugodi', zone_threat:'HIGH',
+    cfg:'3BHK · ~2,100 sqft', psf:'₹16,000+', psf_s:'₹16,000+',
+    dist:'1.8 km', price_range:'₹3.00–3.25 Cr', possession:'Nov 2025 Near RTM', stage:'Near RTM',
+    am:82, am_n:'Prestige brand · near-RTM · metro walkable · Hope Farm junction',
+    ve:'Mixed', vk:'Mixed', vm:'Mixed', ve_c:'a', vk_c:'a', vm_c:'a',
+    ci:[['PSF','₹16,000+ — ₹4K above CMS entry'],['Status','Near-RTM — urgency driver'],['Brand','Prestige Group — strong buyer trust'],['Metro','Walkable to Whitefield metro stations'],['Size','~2,100 sqft vs CMS 2,349+ sqft'],['IGBC','✗ None — CMS 100/100'],['Lake','✗ No lakefront — CMS Nallurhalli moat'],['RTM risk','RTM urgency buyer outflow risk for CMS']],
+    verdict:'MEDIUM THREAT: Prestige brand + near-RTM urgency. BUT ₹16K+ PSF, no IGBC, no lake. RTM buyers who can\'t wait for CMS Dec 2028. Mitigation: CMS CLP scheme with pre-EMI holiday.',
+    col:'#D97706', tc:'#fff' },
+
+  { id:'avalon', name:'Brigade Avalon', sh:'BA', lat:12.9647562, lng:77.7484073,
+    threat:'medium', zone:'Zone 2 — Hope Farm / Kadugodi', zone_threat:'HIGH',
+    cfg:'3.5–4BHK+HO · 1,850–2,700 sqft', psf:'~₹15,000+', psf_s:'₹15,000+',
+    dist:'1.8 km', price_range:'₹2.78–3.25 Cr', possession:'Dec 2030', stage:'Under Construction',
+    am:89, am_n:'Brigade brand · smart-home · biophilic · club-driven lifestyle',
+    ve:'✗ South', vk:'✗ SE', vm:'Mixed', ve_c:'r', vk_c:'r', vm_c:'a',
+    ci:[['PSF','₹15,000+ — 25% above CMS entry'],['Config','3.5–4BHK — diff segment from CMS 3BHK'],['3.5BHK','₹4.62–4.76 Cr — validates CMS exit PSF!'],['Vastu','South-facing entry — Vastu ✗'],['Staff Rm','✗ None — CMS differentiator'],['IGBC','✗ None — CMS 100/100'],['STRATEGIC','₹16,700 = CMS Batch 21 exit target!'],['Delivery','Dec 2030 — later than CMS Jun 2028']],
+    verdict:'MEDIUM THREAT: Different segment (4BHK). STRATEGIC GOLD: Brigade at ₹16,700 PSF TODAY validates CMS Batch 21 exit. Script: "Brigade is where CMS will be. Buy CMS now at ₹12,000."',
+    col:'#D97706', tc:'#fff' },
+
+  { id:'sbr', name:'SBR One Residence', sh:'SBR', lat:12.9843123, lng:77.7586140,
+    threat:'medium', zone:'Zone 2 — Hope Farm / Kadugodi', zone_threat:'HIGH',
+    cfg:'3BHK · 1,624–1,752 sqft', psf:'₹13,800–14K', psf_s:'₹13,900',
+    dist:'2.2 km', price_range:'₹2.24–2.45 Cr', possession:'Dec 2030', stage:'New Launch',
+    am:78, am_n:'55,000 sqft clubhouse · 72% open · Mivan construction · new builder',
+    ve:'Mixed', vk:'Mixed', vm:'Mixed', ve_c:'a', vk_c:'a', vm_c:'a',
+    ci:[['PSF','₹13,800–14K — 15–17% above CMS'],['Size','1,624–1,752 vs CMS 2,349+ sqft'],['Clubhouse','55,000 sqft — marketing highlight'],['Mivan','Mivan construction — quality assurance'],['Brand','SBR — less established vs CMS developer'],['IGBC','✗ None — CMS 100/100'],['Lake','✗ No lake — CMS lakefront moat'],['Delivery','Dec 2030 — later than CMS']],
+    verdict:'MEDIUM THREAT: Smaller 3BHK (1,624–1,752 sqft) at ₹13,800 vs CMS 2,349+ sqft at ₹12,000. Size comparison alone closes this: CMS gives 600 sqft more for ₹2,000 less per sqft.',
+    col:'#D97706', tc:'#fff' },
+
+  { id:'capitol', name:'Sumadhura Capitol', sh:'SC', lat:12.9857926, lng:77.7489200,
+    threat:'medium', zone:'Zone 2 — Hope Farm / Kadugodi', zone_threat:'HIGH',
+    cfg:'2–3BHK · 1,635–2,150 sqft', psf:'₹13,500–14K', psf_s:'₹13,750',
+    dist:'2.0 km', price_range:'₹2.20–3.01 Cr', possession:'RTM', stage:'Ready to Move',
+    am:79, am_n:'Ready-to-move · 73% open · near tech parks · Sumadhura brand',
+    ve:'Mixed', vk:'Mixed', vm:'Mixed', ve_c:'a', vk_c:'a', vm_c:'a',
+    ci:[['Status','RTM — immediate possession risk for CMS'],['PSF','₹13,500–14K — 13–17% above CMS'],['Size','1,635–2,150 vs CMS 2,349+ sqft'],['Open Space','73% open — well designed'],['IGBC','✗ None — CMS 100/100'],['Lake','✗ No lake — CMS lakefront moat'],['RTM Risk','Buyers who need immediate possession'],['Mitigation','CMS CLP scheme + NRI investment pitch']],
+    verdict:'MEDIUM THREAT: RTM urgency is real risk. Script: "₹13,750 PSF RTM vs CMS ₹12,000 under construction — CMS gives you extra ₹1,750/sqft in savings AND a lakefront investment."',
+    col:'#D97706', tc:'#fff' },
+
+  // ── ZONE 3: VARTHUR / LAKESIDE BELT ──────────────────────────────
+  { id:'serenity', name:'Prestige Serenity Shores', sh:'PSS', lat:12.9311520, lng:77.7370874,
+    threat:'medium', zone:'Zone 3 — Varthur / Lakeside Belt', zone_threat:'MEDIUM',
+    cfg:'2–4BHK · 1,981–2,400 sqft', psf:'~₹13,500', psf_s:'₹13,500',
+    dist:'2.0 km', price_range:'₹2.67–3.24 Cr', possession:'Aug 2027', stage:'Under Construction',
+    am:90, am_n:'Balanced luxury · multi-tower · Varthur Lake ecosystem · 90/100',
+    ve:'Mixed', vk:'Mixed', vm:'Mixed', ve_c:'a', vk_c:'a', vm_c:'a',
+    ci:[['PSF','₹13,500 — ₹1,500 above CMS entry'],['3BHK','1,981–2,400 vs CMS 2,349+ — smaller'],['Delivery','Aug 2027 — earlier than CMS'],['Amenity','90/100 — near CMS level'],['Prestige','Strong brand · established developer'],['Lake','Varthur Lake ≠ Nallurhalli Lake (diff lake)'],['Staff Rm','✗ None — CMS differentiator'],['IGBC','✗ None — CMS 100/100']],
+    verdict:'MEDIUM THREAT: Aug 2027 delivery is CMS outflow risk. Mitigation: CLP scheme. CMS lakefront = Nallurhalli (non-replicable). PSS faces Varthur Lake — different lake, 5km away.',
+    col:'#D97706', tc:'#fff' },
+
+  { id:'somerville', name:'Prestige Somerville', sh:'PSV', lat:12.9546212, lng:77.7426543,
+    threat:'medium', zone:'Zone 3 — Varthur / Lakeside Belt', zone_threat:'MEDIUM',
+    cfg:'2–3BHK · 1,773–2,588 sqft', psf:'~₹14,511', psf_s:'₹14,511',
+    dist:'2.6 km', price_range:'₹2.57–3.25 Cr', possession:'Dec 2026', stage:'Near RTM',
+    am:87, am_n:'Near-RTM Dec 2026 · 46 units/acre · 84% open · 22,873 sqft clubhouse',
+    ve:'Mixed', vk:'Mixed', vm:'Mixed', ve_c:'a', vk_c:'a', vm_c:'a',
+    ci:[['PSF','₹14,511 — 21% above CMS entry'],['RTM','Dec 2026 — major outflow risk for CMS'],['Density','46 units/acre — low density ✓'],['Clubhouse','22,873 sqft — scale advantage'],['Brand','Prestige — dominant buyer trust'],['IGBC','✗ None — CMS 100/100'],['Lake','✗ No lake — CMS lakefront moat'],['CMS Fix','CLP scheme / NRI investment pitch']],
+    verdict:'MEDIUM THREAT: Dec 2026 near-RTM urgency is the primary CMS outflow risk. Mitigation: "Dec 2026 possession at ₹14,511 PSF vs CMS Jun 2028 at ₹12,000 — you pay ₹2,511 extra per sqft to move in 18 months earlier."',
+    col:'#D97706', tc:'#fff' },
+
+  { id:'raintree', name:'Prestige Raintree Park', sh:'PRP', lat:12.9533202, lng:77.7454639,
+    threat:'medium', zone:'Zone 3 — Varthur / Lakeside Belt', zone_threat:'MEDIUM',
+    cfg:'3BHK Regalia+HO · 2,005–2,588 sqft', psf:'~₹12,000', psf_s:'₹12,000',
+    dist:'2.8 km', price_range:'₹2.41–3.11 Cr', possession:'Dec 2028', stage:'Under Construction',
+    am:91, am_n:'107-acre township · 1 lakh+ sqft clubhouse · Varthur Lake opposite',
+    ve:'✓ East', vk:'Mixed', vm:'Mixed', ve_c:'g', vk_c:'a', vm_c:'a',
+    ci:[['PSF','~₹12,000 — on par with CMS entry'],['Township','107-acre · 1 lakh+ sqft clubhouse'],['Size','2,005–2,588 sqft — similar to CMS'],['Varthur','Opposite Varthur Lake — different lake'],['IGBC','✗ None — CMS 100/100 Platinum'],['Staff Rm','✗ Home Office — not a staff room'],['Amenity','91/100 — near CMS level'],['Location','Varthur Rd — 2.8km from ECC Rd']],
+    verdict:'MEDIUM THREAT: Same PSF as CMS, similar unit size. Buyer decision: ECC Road lakefront (CMS) vs 107-acre township at Varthur (PRP). Location preference determines choice.',
+    col:'#D97706', tc:'#fff' },
+
+  { id:'lavender', name:'Prestige Lavender Fields', sh:'PLF', lat:12.9344625, lng:77.7394111,
+    threat:'low', zone:'Zone 3 — Varthur / Lakeside Belt', zone_threat:'MEDIUM',
+    cfg:'2–3BHK · 1,407–2,388 sqft', psf:'₹10,700–11,200', psf_s:'₹10,950',
+    dist:'3.5 km', price_range:'₹1.51–2.68 Cr', possession:'Jul 2027', stage:'Under Construction',
+    am:83, am_n:'Affordable Prestige entry · Gunjur/SH35 · 50,000 sqft clubhouse',
+    ve:'Mixed', vk:'Mixed', vm:'Mixed', ve_c:'a', vk_c:'a', vm_c:'a',
+    ci:[['PSF','₹10,700–11,200 — BELOW CMS entry'],['Prestige','Most affordable Prestige in belt'],['Size','Up to 2,388 sqft — comparable range'],['Budget','₹1.5–2.68 Cr — lower budget band'],['Delivery','Jul 2027 — earlier than CMS'],['Location','Gunjur/Varthur Rd — 3.5km'],['IGBC','✗ None — CMS 100/100'],['Role','Budget Prestige buyers are CMS pipeline']],
+    verdict:'LOW THREAT: Lower PSF, lower budget band. Prestige Lavender Fields buyers at ₹1.5–2.7Cr who want to upgrade to CMS\'s ₹2.82–4.5Cr premium are long-term pipeline. Tag for 3–5 year follow-up.',
+    col:'#1D6B22', tc:'#fff' },
+
+  // ── ZONE 4: SIDDAPURA / MARATHAHALLI ─────────────────────────────
+  { id:'edition', name:'Sumadhura Edition', sh:'SE', lat:12.9599029, lng:77.7297384,
+    threat:'medium', zone:'Zone 4 — Siddapura / Marathahalli', zone_threat:'MEDIUM',
+    cfg:'2–4BHK · 1,490–1,820 sqft', psf:'₹11,500–13K', psf_s:'₹12,250',
+    dist:'3.5 km', price_range:'₹1.71–2.37 Cr', possession:'Jul 2028', stage:'New Launch',
+    am:78, am_n:'150+ amenities marketing · 68,000 sqft clubhouse · British theme',
+    ve:'Mixed', vk:'Mixed', vm:'Mixed', ve_c:'a', vk_c:'a', vm_c:'a',
+    ci:[['PSF','₹11,500–13K — close to CMS entry'],['Size','1,490–1,820 vs CMS 2,349+ (-800!)'],['Amenity','150+ amenities — marketing pitch'],['Clubhouse','68,000 sqft clubhouse — impressive'],['Size Gap','CMS 3BHK is 800 sqft LARGER for same PSF'],['IGBC','✗ None — CMS 100/100'],['Lake','✗ No lake — CMS lakefront moat'],['Location','Siddapura/Varthur — 3.5km from ECC']],
+    verdict:'MEDIUM THREAT: Similar PSF but dramatically smaller units (1,490 vs CMS 2,349 sqft). Size comparison closes deals: "CMS gives 860 sqft more at the same PSF."',
+    col:'#D97706', tc:'#fff' },
+
+  { id:'folium1', name:'Sumadhura Folium Ph.1 (RTM)', sh:'SF1', lat:12.9663993, lng:77.7451940,
+    threat:'medium', zone:'Zone 4 — Siddapura / Marathahalli', zone_threat:'MEDIUM',
+    cfg:'3BHK · 1,500–2,000 sqft', psf:'₹11–12,500', psf_s:'₹11,750',
+    dist:'2.5 km', price_range:'₹1.65–2.50 Cr', possession:'RTM', stage:'Ready to Move',
+    am:78, am_n:'RTM · lake-adjacent · established community · Sumadhura brand',
+    ve:'Mixed', vk:'Mixed', vm:'Mixed', ve_c:'a', vk_c:'a', vm_c:'a',
+    ci:[['Status','RTM — immediate possession risk'],['PSF','₹11–12,500 — near CMS entry'],['Size','1,500–2,000 vs CMS 2,349+ sqft'],['RTM Risk','Buyers needing immediate possession'],['Lake','Lake-adjacent not lakefront (CMS moat)'],['IGBC','✗ None — CMS 100/100'],['Budget','₹1.65–2.50 Cr — overlap with CMS entry'],['Script','CMS: bigger, better, lakefront for same PSF']],
+    verdict:'MEDIUM THREAT: RTM urgency. BUT: smaller units at similar PSF, no direct lakefront, no IGBC. Mitigation: CMS CLP / NRI investment pitch + unit size comparison.',
+    col:'#D97706', tc:'#fff' },
+
+  { id:'sobha', name:'Sobha Windsor', sh:'SW', lat:12.9722495, lng:77.7644794,
+    threat:'medium', zone:'Zone 4 — Siddapura / Marathahalli', zone_threat:'MEDIUM',
+    cfg:'2–3BHK · 1,550–1,817 sqft', psf:'₹13,500–14,500', psf_s:'₹14,000',
+    dist:'2.5 km', price_range:'₹2.09–2.63 Cr', possession:'Ph1 RTM – 2028', stage:'Mixed',
+    am:82, am_n:'Sobha quality · Victorian theme · putting green · brand premium',
+    ve:'Mixed', vk:'Mixed', vm:'Mixed', ve_c:'a', vk_c:'a', vm_c:'a',
+    ci:[['PSF','₹13,500–14,500 — 13–21% above CMS'],['Size','1,550–1,817 vs CMS 2,349+ sqft'],['Sobha','Sobha quality brand — real trust driver'],['Victorian','Unique Victorian theme — distinctive'],['Size gap','CMS: 800 sqft MORE for ₹2K less per sqft'],['IGBC','✗ None — CMS 100/100'],['Lake','✗ No lake — CMS lakefront moat'],['Pitch','Same money → 40% more space at CMS']],
+    verdict:'MEDIUM THREAT: Sobha brand commands real premium. But size comparison is decisive: Sobha 1,817 sqft at ₹14,500 = ₹2.63Cr. CMS 2,349 sqft at ₹12,000 = ₹2.82Cr. 40% MORE carpet for ₹19L extra.',
+    col:'#D97706', tc:'#fff' },
+
+  // ── ZONE 5: SOUKYA / BUDIGERE BELT ───────────────────────────────
+  { id:'birla', name:'Birla Alokya', sh:'BRL', lat:12.9902203, lng:77.7893770,
+    threat:'low', zone:'Zone 5 — Soukya / Budigere Belt', zone_threat:'LOW',
+    cfg:'Villaments · 1,997–2,880 sqft', psf:'₹10,800–12K', psf_s:'₹11,400',
+    dist:'4.5 km', price_range:'₹2.15–3.25 Cr', possession:'RTM', stage:'Ready to Move',
+    am:79, am_n:'Villament format RTM · Birla brand · private garden · Soukya Road',
+    ve:'Mixed', vk:'Mixed', vm:'Mixed', ve_c:'a', vk_c:'a', vm_c:'a',
+    ci:[['Format','Villament RTM — private garden ✓'],['PSF','₹10,800–12K — near/below CMS'],['RTM','Ready-to-move — immediate possession'],['Birla','Birla brand — trusted quality'],['Location','Soukya Road — 4.5km from ECC'],['IGBC','✗ None — CMS 100/100'],['Segment','Villament buyer ≠ high-rise buyer'],['Pipeline','Birla buyers = CMS upgrade pipeline']],
+    verdict:'LOW THREAT: Different format (villament vs high-rise), different location (4.5km). Birla Alokya buyers considering upgrade to CMS\'s lakefront + sky clubhouse + IGBC are warm pipeline.',
+    col:'#1D6B22', tc:'#fff' },
+
+  { id:'provident', name:'Provident Botanico', sh:'PB', lat:12.9927655, lng:77.8060448,
+    threat:'low', zone:'Zone 5 — Soukya / Budigere Belt', zone_threat:'LOW',
+    cfg:'2–3BHK · 1,334–1,494 sqft', psf:'₹9,000–9,900', psf_s:'₹9,450',
+    dist:'5.0 km', price_range:'₹1.20–1.48 Cr', possession:'Dec 2028', stage:'Under Construction',
+    am:72, am_n:'Affordable entry · botanical garden proximity · Soukya Road',
+    ve:'Varies', vk:'Varies', vm:'Varies', ve_c:'a', vk_c:'a', vm_c:'a',
+    ci:[['PSF','₹9,000–9,900 — 25% BELOW CMS'],['Budget','₹1.20–1.48Cr vs CMS ₹2.82Cr+'],['Size','1,334–1,494 vs CMS 2,349+ sqft'],['Location','Soukya Road — 5km from ECC'],['Segment','Budget segment — not CMS buyer'],['IGBC','✗ None — CMS 100/100'],['Pipeline','5-year upgrade pipeline potential'],['Role','Micro-market intel + future pipeline']],
+    verdict:'LOW THREAT: Budget segment (₹1.2–1.5Cr) vs CMS ₹2.82Cr. No buyer overlap. Include in 5-year upgrade pipeline tracking.',
+    col:'#1D6B22', tc:'#fff' },
+
+  { id:'sarang', name:'Sumadhura Sarang', sh:'SS', lat:13.0301883, lng:77.7522795,
+    threat:'low', zone:'Zone 5 — Soukya / Budigere Belt', zone_threat:'LOW',
+    cfg:'2–3BHK · 1,600–2,200 sqft', psf:'₹10,500–11,500', psf_s:'₹11,000',
+    dist:'5.0 km', price_range:'₹1.68–2.53 Cr', possession:'~2028', stage:'New Launch',
+    am:76, am_n:'No common walls · biophilic concept · Atal Botanical Garden proximity',
+    ve:'Varies', vk:'Varies', vm:'Varies', ve_c:'a', vk_c:'a', vm_c:'a',
+    ci:[['PSF','₹10,500–11,500 — below CMS entry'],['Biophilic','Biophilic concept — CMS does this better'],['Garden','Near Atal Botanical Garden ✓'],['Size','1,600–2,200 vs CMS 2,349+ sqft'],['Location','Budigere Road — 5km from ECC'],['IGBC','✗ None — CMS 100/100'],['Budget','₹1.68–2.53Cr — lower band'],['Role','Long-term upgrade pipeline only']],
+    verdict:'LOW THREAT: Different location (5km), lower budget band. Biophilic pitch is weaker vs CMS\'s true biophilic + IGBC 100/100 + lakefront combination.',
+    col:'#1D6B22', tc:'#fff' },
+
+  { id:'godrej_s', name:'Godrej Splendour', sh:'GS', lat:13.0120239, lng:77.7470451,
+    threat:'low', zone:'Zone 5 — Soukya / Budigere Belt', zone_threat:'LOW',
+    cfg:'2–3BHK · 1,600–2,200 sqft', psf:'₹11–12,500', psf_s:'₹11,750',
+    dist:'3.5 km', price_range:'₹1.76–2.75 Cr', possession:'RTM–2027', stage:'Mixed',
+    am:78, am_n:'Godrej brand · RTM phases available · Belathur area',
+    ve:'Varies', vk:'Varies', vm:'Varies', ve_c:'a', vk_c:'a', vm_c:'a',
+    ci:[['PSF','₹11–12,500 — near/below CMS entry'],['Godrej','Godrej brand — established trust'],['RTM','RTM phases available — urgency tool'],['Delay','Delivery delays reported by buyers'],['Location','Belathur Road — 3.5km from ECC'],['IGBC','✗ None — CMS 100/100'],['Lake','✗ No lake — CMS lakefront moat'],['Budget','₹1.76–2.75Cr — lower band']],
+    verdict:'LOW THREAT: Lower PSF, lower budget, different location. Godrej brand buyers who upgrade are CMS pipeline. Note: significant delivery delay complaints from buyers.',
+    col:'#1D6B22', tc:'#fff' },
+
+  { id:'woodscapes', name:'Godrej Woodscapes', sh:'GW', lat:13.0470762, lng:77.7501643,
+    threat:'low', zone:'Zone 5 — Soukya / Budigere Belt', zone_threat:'LOW',
+    cfg:'2–4BHK · 1,450–2,027 sqft', psf:'₹9,500–11K', psf_s:'₹10,250',
+    dist:'5.5 km', price_range:'₹1.38–2.23 Cr', possession:'Jan 2029', stage:'Under Construction',
+    am:75, am_n:'Forest township · 1,500+ trees · Godrej brand · Budigere Road',
+    ve:'Varies', vk:'Varies', vm:'Varies', ve_c:'a', vk_c:'a', vm_c:'a',
+    ci:[['PSF','₹9,500–11K — well below CMS entry'],['Forest','1,500+ trees — nature claim'],['Budget','₹1.38–2.23Cr — different segment'],['Location','Budigere Road — 5.5km from ECC'],['IGBC','✗ None — CMS 100/100'],['Godrej','Known for delivery delays'],['Nature','Forest ≠ Nallurhalli lakefront'],['Role','Budget segment intel only']],
+    verdict:'LOW THREAT: Different segment, different location (5.5km), lower PSF. Forest concept vs CMS lakefront — CMS is more distinctive and accessible.',
+    col:'#1D6B22', tc:'#fff' },
+
+  { id:'adarsh', name:'Adarsh Park Heights', sh:'APH', lat:12.9289434, lng:77.7310385,
+    threat:'low', zone:'Zone 6 — Sarjapur Road Edge', zone_threat:'LOW',
+    cfg:'2–3BHK · 1,310–1,860 sqft', psf:'₹11,500–12,500', psf_s:'₹12,000',
+    dist:'5.5 km', price_range:'₹1.55–2.28 Cr', possession:'RTM', stage:'Ready to Move',
+    am:75, am_n:'Adarsh brand · Gunjur RTM · dual piping · 22-acre · low density',
+    ve:'Varies', vk:'Varies', vm:'Varies', ve_c:'a', vk_c:'a', vm_c:'a',
+    ci:[['PSF','₹11,500–12,500 — near CMS entry'],['Size','1,310–1,860 vs CMS 2,349+ sqft'],['RTM','Ready-to-move — urgency tool'],['Budget','₹1.55–2.28Cr — lower band'],['Location','Gunjur — 5.5km from CMS ECC'],['IGBC','✗ None — CMS 100/100'],['Lake','✗ No lake — CMS lakefront'],['Upgrade','CMS upgrade target for Adarsh buyers']],
+    verdict:'LOW THREAT: Gunjur location, lower budget, smaller units. Adarsh RTM buyers considering upgrade to larger premium home (CMS) are a pipeline segment.',
+    col:'#1D6B22', tc:'#fff' },
+
+  { id:'parkgrove', name:'Prestige Park Grove', sh:'PPG', lat:13.0190678, lng:77.7574481,
+    threat:'low', zone:'Zone 5 — Soukya / Budigere Belt', zone_threat:'LOW',
+    cfg:'1–4BHK + Villas · 750–3,500 sqft', psf:'₹10,000–11K', psf_s:'₹10,500',
+    dist:'4.2 km', price_range:'₹1.50–2.42 Cr', possession:'Dec 2027', stage:'Under Construction',
+    am:93, am_n:'#2 of 12 amenity score · 72+ acres · 3,627 units · township at Kadugodi',
+    ve:'Varies', vk:'Varies', vm:'Varies', ve_c:'a', vk_c:'a', vm_c:'a',
+    ci:[['Scale','72+ acres · 3,627 units — mass township'],['PSF','₹10–11K — BELOW CMS entry'],['Amenity','93/100 — #2 of 12 projects'],['Budget','₹1.50–2.42Cr — lower band'],['Location','Kadugodi — 4.2km from ECC'],['IGBC','✗ None — CMS 100/100'],['Density','3,627 units = high density'],['CMS vs','153 boutique units vs 3,627 township']],
+    verdict:'LOW THREAT: Township scale, different location (4.2km), lower PSF. Amenity 93/100 is impressive but shared by 3,627 families. CMS 153 units: boutique intimacy is the polar opposite pitch.',
+    col:'#1D6B22', tc:'#fff' },
+
+  // ── ZONE 6: SARJAPUR ROAD EDGE ────────────────────────────────────
+  { id:'trifecta', name:'Trifecta Vanto', sh:'TV', lat:12.8816858, lng:77.7141500,
+    threat:'low', zone:'Zone 6 — Sarjapur Road Edge', zone_threat:'LOW',
+    cfg:'2–3BHK · ~1,500–2,000 sqft', psf:'₹10–12K', psf_s:'₹11,000',
+    dist:'6.0 km', price_range:'₹1.50–2.40 Cr', possession:'2027–28', stage:'Under Construction',
+    am:72, am_n:'Gunjur ORR belt · affordable · 70+ amenities · 85% open space',
+    ve:'Varies', vk:'Varies', vm:'Varies', ve_c:'a', vk_c:'a', vm_c:'a',
+    ci:[['PSF','₹10–12K — near/below CMS entry'],['Budget','₹1.5–2.4Cr — lower band'],['Location','Kodathi/Gunjur — 6km from CMS ECC'],['Open Space','85% open space — good planning'],['IGBC','✗ None — CMS 100/100'],['Lake','✗ No lake'],['Segment','Affordable Sarjapur buyer — different'],['Role','Long-term upgrade pipeline only']],
+    verdict:'LOW THREAT: 6km from CMS, lower budget band, different Sarjapur micro-market. Long-term upgrade pipeline.',
+    col:'#1D6B22', tc:'#fff' },
+
+  { id:'evergreen', name:'Prestige Evergreen', sh:'PE', lat:12.9534486, lng:77.7447631,
+    threat:'benchmark', zone:'Zone 6 — Sarjapur Road Edge', zone_threat:'LOW',
+    cfg:'3–4BHK · ~1,800–2,200 sqft', psf:'₹16,000+', psf_s:'₹16,000+',
+    dist:'3.0 km', price_range:'₹2.88Cr+', possession:'Dec 2029', stage:'New Launch',
+    am:84, am_n:'Raintree Park Phase 2 · SH-35 · new launch · pricing TBC',
+    ve:'Mixed', vk:'Mixed', vm:'Mixed', ve_c:'a', vk_c:'a', vm_c:'a',
+    ci:[['PSF','₹16,000+ — ₹4K above CMS entry'],['Phase','Ph.2 of Raintree Park · SH-35'],['New','New launch — pricing/configuration TBC'],['Brand','Prestige Group — strong brand'],['Location','Varthur Rd — 3km from CMS'],['IGBC','✗ None — CMS 100/100'],['Lake','Varthur Lake ≠ Nallurhalli Lake'],['Role','Benchmark: validates ₹16K PSF in belt']],
+    verdict:'BENCHMARK: Prestige Evergreen at ₹16,000+ PSF confirms the market is comfortable at this level. CMS at ₹12,000 entry is dramatically underpriced vs the Prestige Phase 2 benchmark.',
+    col:'#1E2761', tc:'#fff' },
+
+  { id:'skav', name:'SKAV Grande', sh:'SK', lat:12.971997, lng:77.750164,
+    threat:'benchmark', zone:'Zone 2 — Hope Farm / Kadugodi', zone_threat:'HIGH',
+    cfg:'4BHK · 3,638–4,851 sqft', psf:'~₹11,900', psf_s:'₹11,900',
+    dist:'1.5 km', price_range:'₹4.3–5.8 Cr', possession:'Dec 2027', stage:'Under Construction',
+    am:85, am_n:'Ultra-luxury ceiling · boutique · ₹4.3–5.8Cr · 3 units per floor',
+    ve:'Varies', vk:'Varies', vm:'Varies', ve_c:'a', vk_c:'a', vm_c:'a',
+    ci:[['PSF','₹11,900 — but ₹4.3–5.8 Cr total'],['Config','4BHK 3,638–4,851 sqft — diff segment'],['Segment','₹4.3Cr+ HNI — entirely different buyer'],['Amenity','85/100 — CMS 92/100 leads'],['IGBC','✗ None — CMS 100/100'],['Boutique','3 units/floor — similar boutique feel'],['Role','Ultra-luxury ceiling benchmark'],['CMS vs','CMS ₹12K entry vs SKAV ₹4.3Cr floor']],
+    verdict:'BENCHMARK: Ultra-luxury segment, different buyer (₹4.3Cr+). SKAV confirms boutique premium in Whitefield. CMS at ₹2.82–4.5Cr is accessible vs SKAV\'s ₹4.3–5.8Cr. Use as ceiling reference.',
+    col:'#1E2761', tc:'#fff' },
+
+  { id:'te', name:'Total Environment ITQE', sh:'TE', lat:12.9878512, lng:77.7315817,
+    threat:'benchmark', zone:'Zone 2 — Hope Farm / Kadugodi', zone_threat:'HIGH',
+    cfg:'2–4BHK · 1,500–3,000 sqft', psf:'₹18,000–22,000', psf_s:'₹18–22K',
+    dist:'1.4 km', price_range:'₹3–6Cr+', possession:'TBD', stage:'Under Construction',
+    am:94, am_n:'#1 amenity score · design + nature luxury · known for delivery delays',
+    ve:'Mixed', vk:'Mixed', vm:'Mixed', ve_c:'a', vk_c:'a', vm_c:'a',
+    ci:[['PSF','₹18–22K — 50–83% above CMS'],['Amenity','94/100 — #1 benchmark project'],['Biophilic','True biophilic pioneer — CMS inspired'],['IGBC','Rated — CMS matches at 100/100'],['Delays','Well-known for significant delivery delays'],['Budget','₹3–6Cr+ — overlaps CMS top end'],['Role','Sets biophilic + nature-luxury ceiling'],['CMS pitch','CMS = TE quality at ₹12K vs TE ₹18K+']],
+    verdict:'BENCHMARK: TE is the aspirational ceiling. CMS script: "Total Environment is what we aspire to be — at ₹18,000 PSF. CMS gives you the same biophilic DNA + IGBC at ₹12,000."',
+    col:'#1E2761', tc:'#fff' },
+
+  { id:'asn', name:'ASN Srikaram', sh:'ASN', lat:12.9683400, lng:77.7354068,
+    threat:'feeder', zone:'Zone 1 — ECC Road / Nallurhalli', zone_threat:'HIGHEST',
+    cfg:'1–3BHK · 1,000–1,960 sqft', psf:'~₹5,500–6,500', psf_s:'₹6,000',
+    dist:'1.0 km', price_range:'₹55L–1.2 Cr', possession:'2025–26', stage:'Under Construction',
+    am:65, am_n:'Mid-budget · Nallurhalli · first high-rise by builder · legal queries noted',
+    ve:'Varies', vk:'Varies', vm:'Varies', ve_c:'a', vk_c:'a', vm_c:'a',
+    ci:[['Segment','Mid-budget — entirely different buyer'],['PSF','₹5,500–6,500 — half of CMS'],['Budget','₹55L–1.2Cr vs CMS ₹2.82Cr+'],['Location','Nallurhalli — 1km from CMS'],['Legal','Legal document queries noted'],['IGBC','✗ None — CMS 100/100'],['Role','Floor plate config intel + feeder pipeline'],['Pipeline','Budget buyers = 5yr CMS upgrade target']],
+    verdict:'FEEDER: No current overlap (₹55L–1.2Cr vs CMS ₹2.82Cr+). However same Nallurhalli location creates awareness. ASN buyers who upgrade budgets in 5 years are CMS pipeline.',
+    col:'#6B4A8A', tc:'#fff' },
+];
+
+// ══════════════════════════════════════════════════════════════════════
+// CONSTANTS
+// ══════════════════════════════════════════════════════════════════════
+var CMS_LAT=12.9775083, CMS_LNG=77.7378008;
+var TLABELS={ hero:'⭐ OUR MANDATE', high:'🔴 HIGH THREAT', medium:'🟡 MEDIUM', low:'🟢 LOW THREAT', feeder:'⚪ FEEDER', benchmark:'🔵 BENCHMARK' };
+var TCOLORS={ hero:'#C9A84C', high:'#C0392B', medium:'#D97706', low:'#1D6B22', feeder:'#6B4A8A', benchmark:'#1E2761' };
+var currentMode='client', tourActive=false, tourIdx=0, markers={}, map;
+
+// ══════════════════════════════════════════════════════════════════════
+// HELPERS
+// ══════════════════════════════════════════════════════════════════════
+function hav(la1,lo1,la2,lo2){
+  var R=6371000,dL=(la2-la1)*Math.PI/180,dO=(lo2-lo1)*Math.PI/180;
+  var a=Math.sin(dL/2)**2+Math.cos(la1*Math.PI/180)*Math.cos(la2*Math.PI/180)*Math.sin(dO/2)**2;
+  return R*2*Math.atan2(Math.sqrt(a),Math.sqrt(1-a));
+}
+function ds(p){ if(p.id==='cms') return 'Our Project'; var d=hav(CMS_LAT,CMS_LNG,p.lat,p.lng); return d<1000?Math.round(d)+'m from CMS':(d/1000).toFixed(1)+'km from CMS'; }
+function ac(s){ return s>=90?'#16A34A':s>=82?'#D97706':'#C0392B'; }
+function vcls(c){ return c==='g'?'vg':c==='r'?'vr':'va'; }
+
+// ══════════════════════════════════════════════════════════════════════
+// TILE LAYERS — global so switchMap can access them
+// ══════════════════════════════════════════════════════════════════════
+var tilesSat, tilesSatLabels, tilesStreet, currentMapStyle='sat';
+
+function switchMap(style, btn) {
+  document.querySelectorAll('.maptb').forEach(function(b){ b.classList.remove('on'); });
+  btn.classList.add('on');
+  if(style==='sat' && currentMapStyle!=='sat') {
+    map.removeLayer(tilesStreet);
+    tilesSat.addTo(map);
+    tilesSatLabels.addTo(map);
+    currentMapStyle='sat';
+  } else if(style==='street' && currentMapStyle!=='street') {
+    map.removeLayer(tilesSat);
+    map.removeLayer(tilesSatLabels);
+    tilesStreet.addTo(map);
+    currentMapStyle='street';
+  }
+}
+
+// ══════════════════════════════════════════════════════════════════════
+// MAP INIT
+// ══════════════════════════════════════════════════════════════════════
+window.addEventListener('load', function(){
+  map=L.map('map',{center:[12.972,77.741],zoom:13,zoomControl:true});
+
+  // Tile layer instances
+  tilesSat = L.tileLayer('https://mt{s}.google.com/vt/lyrs=s&x={x}&y={y}&z={z}',{
+    subdomains:'0123', attribution:'© Google Maps', maxZoom:20, tileSize:256
+  });
+  tilesSatLabels = L.tileLayer('https://mt{s}.google.com/vt/lyrs=h&x={x}&y={y}&z={z}',{
+    subdomains:'0123', maxZoom:20, tileSize:256, opacity:0.85
+  });
+  tilesStreet = L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',{
+    subdomains:'abcd', attribution:'© OpenStreetMap © CARTO', maxZoom:20
+  });
+
+  // Default: satellite
+  tilesSat.addTo(map);
+  tilesSatLabels.addTo(map);
+
+  // 7km radius circle
+  L.circle([CMS_LAT,CMS_LNG],{radius:7000,color:'rgba(255,215,0,0.7)',fillColor:'rgba(201,168,76,0.04)',fillOpacity:1,weight:2,dashArray:'6,5'}).addTo(map);
+
+  // 2km ring (Zone 1 boundary)
+  L.circle([CMS_LAT,CMS_LNG],{radius:2000,color:'rgba(255,215,0,0.4)',fillColor:'transparent',weight:1.5,dashArray:'3,5'}).addTo(map);
+
+  // ECC Road highlight
+  L.polyline([[12.9790,77.7320],[12.9775,77.7378],[12.9762,77.7430],[12.9752,77.7470]],{color:'rgba(255,215,0,0.8)',weight:6,opacity:1}).addTo(map);
+
+  // Lake label
+  L.marker([12.9768,77.7342],{icon:L.divIcon({className:'ll',html:'<div class="ll-lake">〰 Nallurhalli Lake</div>',iconAnchor:[65,8]})}).addTo(map);
+
+  // Zone labels
+  L.marker([12.9820,77.7280],{icon:L.divIcon({className:'ll',html:'<div class="ll-zone">Zone 1 · ECC / Nallurhalli</div>',iconAnchor:[80,8]})}).addTo(map);
+  L.marker([12.9900,77.7560],{icon:L.divIcon({className:'ll',html:'<div class="ll-zone">Zone 2 · Hope Farm</div>',iconAnchor:[60,8]})}).addTo(map);
+
+  // Create all markers
+  P.forEach(function(p){
+    var isHero=p.id==='cms';
+    var sz=isHero?46:p.threat==='high'?34:30;
+    var fz=isHero?9:p.threat==='high'?8:7.5;
+    var icon=L.divIcon({
+      className:'',
+      html:'<div class="mk'+(isHero?' mk-cms':'')+'" style="width:'+sz+'px;height:'+sz+'px;background:'+p.col+';color:'+p.tc+';border:'+(isHero?'2px solid #E8C97A':'1.5px solid rgba(255,255,255,0.25)')+';font-size:'+fz+'px;">'+p.sh+'</div>',
+      iconSize:[sz,sz],iconAnchor:[sz/2,sz+5],popupAnchor:[0,-(sz+5)]
+    });
+    var m=L.marker([p.lat,p.lng],{icon:icon,zIndexOffset:isHero?1000:0}).addTo(map);
+    m.bindPopup(popup(p),{maxWidth:230});
+    m.on('click',(function(q){return function(){openPanel(q);};})(p));
+    m.bindTooltip('<div style="font-family:DM Mono,monospace;font-size:8.5px;color:#C9A84C;">'+p.name+'<br><span style="color:#7A9A80;">'+ds(p)+'</span></div>',{direction:'top',offset:[0,-(sz+8)],permanent:false});
+    markers[p.id]=m;
+  });
+
+  buildStrip();
+  setTimeout(function(){openPanel(P[0]);map.flyTo([CMS_LAT,CMS_LNG],14,{duration:1.2});},400);
+});
+
+// ══════════════════════════════════════════════════════════════════════
+// POPUP BUILDER
+// ══════════════════════════════════════════════════════════════════════
+function popup(p){
+  return '<div class="pu">'
+    +'<div class="pu-badge" style="color:'+TCOLORS[p.threat]+'">'+TLABELS[p.threat]+'</div>'
+    +'<div class="pu-name">'+p.name+'</div>'
+    +'<div class="pu-row">'+p.psf_s+' PSF</div>'
+    +'<div class="pu-sub">'+p.cfg+'</div>'
+    +'<div class="pu-dist">📍 '+ds(p)+' · '+p.price_range+'</div>'
+    +'<button class="pu-btn" onclick="openById(\''+p.id+'\')">Full Intel →</button>'
+    +'</div>';
+}
+
+// ══════════════════════════════════════════════════════════════════════
+// PANEL
+// ══════════════════════════════════════════════════════════════════════
+function openById(id){ var p=P.find(function(x){return x.id===id;}); if(p) openPanel(p); }
+
+function openPanel(p){
+  var a=ac(p.am);
+  var vcmap={'g':'vg','r':'vr','a':'va'};
+
+  var ciRows='';
+  if(currentMode==='internal'){
+    p.ci.forEach(function(r){
+      var dc=r[1].includes('✓')?'#16A34A':r[1].includes('✗')?'#C0392B':'#D97706';
+      ciRows+='<div class="ci-r"><div class="ci-d" style="background:'+dc+'"></div><div class="ci-l">'+r[0]+'</div><div class="ci-v">'+r[1]+'</div></div>';
+    });
+  }
+
+  var cmpBox='';
+  if(p.id!=='cms'&&currentMode==='internal'){
+    cmpBox='<div class="ps"><div class="ps-t">vs CoEvolve Misty Shores</div>'
+      +'<div style="display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-top:5px;">'
+      +'<div style="padding:8px;background:rgba(26,92,58,.1);border:1px solid rgba(26,92,58,.25);border-radius:2px;"><div style="font-family:DM Mono,monospace;font-size:7px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin-bottom:2px;">CMS Amenity</div><div style="font-family:DM Mono,monospace;font-size:17px;font-weight:700;color:#C9A84C;">92</div></div>'
+      +'<div style="padding:8px;background:rgba('+( p.am>=90?'26,92,58':'192,57,43')+',.1);border:1px solid rgba('+(p.am>=90?'26,92,58':'192,57,43')+',.25);border-radius:2px;"><div style="font-family:DM Mono,monospace;font-size:7px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin-bottom:2px;">This Project</div><div style="font-family:DM Mono,monospace;font-size:17px;font-weight:700;color:'+a+';">'+p.am+'</div></div>'
+      +'</div></div>';
+  }
+
+  document.getElementById('pc').innerHTML=
+    '<div class="ph">'
+      +'<div class="ph-badge" style="background:'+TCOLORS[p.threat]+'22;border:1px solid '+TCOLORS[p.threat]+'44;color:'+TCOLORS[p.threat]+';">'+TLABELS[p.threat]+'</div>'
+      +'<div class="ph-title">'+p.name+'</div>'
+      +'<div class="ph-sub">'+p.cfg+' · '+p.stage+'</div>'
+      +'<div class="ph-meta">📍 '+p.loc_note+''+p.psf+' PSF · '+p.price_range+'</div>'
+      +'<div class="ph-meta" style="margin-top:3px;color:var(--gold2);">'+ds(p)+' · Possession: '+p.possession+'</div>'
+    +'</div>'
+
+    +'<div class="srow">'
+      +'<div class="sb"><div class="sl">Entry PSF</div><div class="sv" style="font-size:12px;">'+p.psf_s+'</div></div>'
+      +'<div class="sb"><div class="sl">Amenity</div><div class="sv" style="color:'+a+';">'+p.am+'/100</div></div>'
+      +'<div class="sb"><div class="sl">Distance</div><div class="sv" style="font-size:11px;">'+(p.id==='cms'?'—':ds(p).split(' ')[0])+'</div></div>'
+    +'</div>'
+
+    +'<div class="abar">'
+      +'<div class="abar-h"><span>Amenity Score</span><span>'+p.am+'/100 '+(p.am>=90?'Top Tier':p.am>=82?'Strong':'Basic')+'</span></div>'
+      +'<div class="abar-t"><div class="abar-f" style="width:'+p.am+'%;background:'+a+'"></div></div>'
+      +'<div class="abar-n">'+p.am_n+'</div>'
+    +'</div>'
+
+    +'<div class="ps">'
+      +'<div class="ps-t">Vastu Assessment</div>'
+      +'<div class="vg">'
+        +'<div class="vc"><div class="vc-l">Entry</div><div class="vc-v '+vcmap[p.ve_c]+'">'+p.ve+'</div></div>'
+        +'<div class="vc"><div class="vc-l">Kitchen</div><div class="vc-v '+vcmap[p.vk_c]+'">'+p.vk+'</div></div>'
+        +'<div class="vc"><div class="vc-l">Master BR</div><div class="vc-v '+vcmap[p.vm_c]+'">'+p.vm+'</div></div>'
+      +'</div>'
+    +'</div>'
+
+    +'<div class="zone-tag"><strong>'+p.zone+'</strong> · Zone Threat: '+p.zone_threat+'</div>'
+
+    +(currentMode==='internal'?'<div class="ps"><div class="ps-t">Competitive Intelligence</div>'+ciRows+'</div>':'')
+
+    +'<div class="vrd"><div class="vrd-l">'+(currentMode==='internal'?'Fincity BD Verdict':'Summary')+'</div><div class="vrd-t">'+p.verdict+'</div></div>'
+
+    +cmpBox;
+
+  // Patch missing loc_note — just use ph-meta location 
+  // (already handled above with p.zone as proxy)
+
+  var panelEl=document.getElementById('panel');
+  panelEl.classList.add('open');
+  panelEl.setAttribute('data-pid',p.id);
+  map.flyTo([p.lat,p.lng],p.id==='cms'?14:15,{duration:0.7});
+}
+
+// patch: add loc_note property to all P entries
+P.forEach(function(p){ p.loc_note=''; });
+
+function closePanel(){ document.getElementById('panel').classList.remove('open'); }
+
+// ══════════════════════════════════════════════════════════════════════
+// FILTER
+// ══════════════════════════════════════════════════════════════════════
+function doFilter(type,btn){
+  document.querySelectorAll('.fb').forEach(function(b){b.classList.remove('on');});
+  btn.classList.add('on');
+  P.forEach(function(p){
+    var m=markers[p.id]; if(!m) return;
+    if(type==='all'||p.threat===type){if(!map.hasLayer(m))map.addLayer(m);}
+    else{if(map.hasLayer(m))map.removeLayer(m);}
+  });
+}
+
+// ══════════════════════════════════════════════════════════════════════
+// MODE
+// ══════════════════════════════════════════════════════════════════════
+function setMode(mode,btn){
+  // only touch buttons inside #mtog, not map toggle buttons
+  document.querySelectorAll('#mtog .mb').forEach(function(b){b.classList.remove('on');});
+  btn.classList.add('on');
+  currentMode=mode;
+  // re-render panel if it's already open
+  var panel=document.getElementById('panel');
+  if(panel.classList.contains('open')){
+    var activeId=panel.getAttribute('data-pid');
+    if(activeId){ var p=P.find(function(x){return x.id===activeId;}); if(p) openPanel(p); }
+  }
+}
+
+// ══════════════════════════════════════════════════════════════════════
+// TOUR
+// ══════════════════════════════════════════════════════════════════════
+function startTour(){ tourActive=true; tourIdx=0; document.getElementById('tbtn').classList.add('on'); document.getElementById('tbar').classList.add('vis'); runStep(); }
+function stopTour(){ tourActive=false; document.getElementById('tbtn').classList.remove('on'); document.getElementById('tbar').classList.remove('vis'); }
+function tStep(d){ tourIdx=(tourIdx+d+P.length)%P.length; runStep(); }
+function runStep(){
+  var p=P[tourIdx];
+  document.getElementById('tlbl').textContent=p.name+' ('+(tourIdx+1)+' / '+P.length+')';
+  openPanel(p);
+  setTimeout(function(){if(markers[p.id])markers[p.id].openPopup();},700);
+}
+
+// ══════════════════════════════════════════════════════════════════════
+// SCORE STRIP
+// ══════════════════════════════════════════════════════════════════════
+function buildStrip(){
+  var el=document.getElementById('strip');
+  var sorted=[].concat(P).sort(function(a,b){return b.am-a.am;});
+  sorted.forEach(function(p){
+    var isH=p.id==='cms'; var fc=ac(p.am);
+    var d=document.createElement('div');
+    d.className='sp'+(isH?' hero':'');
+    d.innerHTML='<div class="sp-n">'+p.sh+'</div><div class="sp-b"><div class="sp-f" style="width:'+p.am+'%;background:'+(isH?'#C9A84C':fc)+'"></div></div><div class="sp-s">'+p.am+'</div>';
+    d.onclick=(function(q){return function(){openPanel(q);};})(p);
+    el.appendChild(d);
+  });
+}
+
+// Keyboard
+document.addEventListener('keydown',function(e){
+  if(e.key==='Escape') closePanel();
+  if(tourActive){ if(e.key==='ArrowRight') tStep(1); if(e.key==='ArrowLeft') tStep(-1); }
+});
+</script>
+</body>
+</html>
